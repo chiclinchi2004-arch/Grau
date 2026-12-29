@@ -1,0 +1,14 @@
+# =========================================================
+# Grau Bike - Protección de carpeta config/
+# =========================================================
+# Esto impide que config.php y cualquier archivo de esta
+# carpeta sean accesibles desde el navegador (HTTP 403).
+
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+
+<IfModule !mod_authz_core.c>
+    Order deny,allow
+    Deny from all
+</IfModule>
