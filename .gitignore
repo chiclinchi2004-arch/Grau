@@ -58,3 +58,9 @@ __MACOSX/
 
 # --- PHP ---
 *.php.bak
+
+# --- Datos generados en ejecución ---
+data/intentos.json
+data/*.lock
+data/*.tmp
+config/*.tmp

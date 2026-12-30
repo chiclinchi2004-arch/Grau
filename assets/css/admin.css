@@ -1,0 +1,157 @@
+/* Panel de administración. Los colores salen de base.css. */
+
+/* Acceso y aviso sin configurar: la pared pintada */
+.acceso {
+  --foco: #7bc9e8;
+  position: relative; display: grid; place-items: center;
+  min-height: 100vh; min-height: 100dvh; padding: 4.5rem var(--margen) 2rem;
+  background: var(--pared); color: var(--sobre-pared);
+}
+.acceso-tema { position: absolute; top: 1rem; right: 1rem; }
+.acceso-caja { width: 100%; max-width: 24rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; text-align: center; }
+.acceso-logo img { width: 9rem; height: 9rem; margin-inline: auto; object-fit: contain; }
+.acceso .logo-claro { display: none; }
+.acceso .logo-oscuro { display: block; }
+.acceso-tema, .acceso-tema .btn-icono { color: var(--sobre-pared); }
+.acceso-panel {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1.5rem 1.25rem; text-align: left;
+  background: var(--superficie); color: var(--tinta); border-radius: var(--radio-g);
+}
+.acceso-panel code { overflow-wrap: anywhere; background: var(--hundido); padding: .125rem .375rem; border-radius: 6px; }
+.clave-fila { display: flex; gap: .5rem; }
+.clave-fila input { flex: 1; min-width: 0; }
+.clave-fila .btn-icono { height: 3rem; width: 3rem; }
+.ico-ocultar, [data-visible] .ico-ver { display: none; }
+[data-visible] .ico-ocultar { display: block; }
+.volver {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  justify-self: center; min-height: 2.75rem; color: inherit; font-weight: 600;
+}
+.volver svg { width: 1.25rem; height: 1.25rem; }
+
+.error { color: var(--error); font-weight: 600; overflow-wrap: anywhere; }
+div.error:not(:empty) { padding: .625rem .875rem; background: var(--error-fondo); border-radius: var(--radio); }
+div.error:empty { position: absolute; }
+
+/* Cabecera */
+.cabecera .contenido { gap: .25rem .5rem; }
+.marca { min-width: 0; }
+.marca img { object-fit: contain; }
+.accion-cabecera { min-height: 2.75rem; padding-inline: .75rem; color: var(--tinta); }
+.accion-cabecera:hover { border-color: currentColor; }
+
+/* Título y búsqueda */
+.panel-ancho { max-width: 60rem; }
+.franja { --foco: #7bc9e8; background: var(--pared); color: var(--sobre-pared); padding-block: 1.5rem 1rem; }
+.franja .campo input { color: var(--tinta); }
+.titulo-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: 1rem; }
+.contador { min-height: 1.5rem; margin-top: .5rem; font-size: var(--t-chico); font-weight: 600; }
+
+/* Lista de productos */
+.listado { padding-block: 1rem 6rem; }
+.lista { background: var(--superficie); border-radius: var(--radio-g); }
+.fila { display: grid; grid-template-columns: 4rem minmax(0, 1fr); align-items: center; gap: .625rem .875rem; padding: .75rem; }
+.fila + .fila { border-top: 1px solid var(--linea); }
+.mini {
+  display: grid; place-items: center; width: 4rem; height: 4rem; overflow: hidden;
+  background: var(--hundido); color: var(--tinta-2); border-radius: var(--radio);
+}
+.mini img { width: 100%; height: 100%; object-fit: cover; }
+.mini .sin-foto { width: 1.75rem; height: 1.75rem; }
+.nombre { font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.precio { color: var(--tinta-2); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.etiquetas { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; font-size: var(--t-chico); color: var(--tinta-2); overflow-wrap: anywhere; }
+.vencida { color: var(--error); font-weight: 600; }
+.acciones { grid-column: 1 / -1; display: flex; gap: .5rem; }
+
+/* Aviso del catálogo */
+.aviso-bloque { margin-bottom: 1rem; background: var(--superficie); border-radius: var(--radio-g); }
+.aviso-bloque summary { min-height: 2.75rem; padding: .625rem .75rem; font-weight: 700; cursor: pointer; }
+.aviso-bloque summary span { margin-left: .5rem; font-weight: 400; font-size: var(--t-chico); color: var(--tinta-2); }
+.aviso-bloque form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: .25rem .75rem .75rem; }
+.grupo { display: grid; grid-template-columns: minmax(0, 1fr); gap: .875rem; min-width: 0; margin: 0; padding: .75rem; border: 1px solid var(--linea); border-radius: var(--radio); }
+.grupo legend { padding: 0 .25rem; font-weight: 700; }
+.campo input, .campo select { min-width: 0; }
+.acciones .btn { flex: 1; min-width: 0; min-height: 2.75rem; padding-inline: .875rem; font-size: var(--t-chico); }
+.btn-suave { background: var(--hundido); color: var(--tinta); }
+.btn-suave:hover { border-color: var(--linea-campo); }
+.btn-borrar { background: transparent; color: var(--error); }
+.btn-borrar:hover { background: var(--error-fondo); }
+@media (min-width: 40rem) {
+  .fila { grid-template-columns: 4rem minmax(0, 1fr) auto; }
+  .acciones { grid-column: auto; }
+  .acciones .btn { flex: none; }
+}
+
+/* Estados */
+.estado { display: grid; justify-items: center; gap: .75rem; padding: 2.5rem 1rem; text-align: center; }
+.estado h2 { font-size: var(--t-sub); }
+.estado > p:not(.error) { color: var(--tinta-2); }
+.girando, .btn[aria-busy="true"]::before {
+  content: ""; width: 1.25rem; height: 1.25rem; flex: none;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: girar .8s linear infinite;
+}
+@keyframes girar { to { transform: rotate(1turn); } }
+
+/* Aviso de éxito */
+.avisos { position: fixed; inset: auto .75rem .75rem; z-index: 40; display: flex; justify-content: center; pointer-events: none; }
+.avisos span:not(:empty) {
+  min-width: 0; padding: .75rem 1.25rem; overflow-wrap: anywhere;
+  background: var(--pano); color: var(--sobre-pano); border-radius: var(--radio); font-weight: 600;
+}
+
+/* Diálogos */
+dialog {
+  width: calc(100% - 1.5rem); max-width: 32rem;
+  max-height: calc(100vh - 1.5rem); max-height: calc(100dvh - 1.5rem);
+  overflow: auto; padding: 1.25rem 1rem;
+  background: var(--superficie); color: var(--tinta);
+  border: 0; border-radius: var(--radio-g); box-shadow: var(--sombra);
+}
+dialog::backdrop { background: var(--velo); }
+dialog h2 { font-size: var(--t-sub); margin-bottom: 1rem; }
+dialog p { overflow-wrap: anywhere; }
+#formProducto { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.campo input[type="file"] { min-width: 0; padding: .25rem; }
+input[type="file"]::file-selector-button {
+  min-height: 2.75rem; margin-right: .75rem; padding: 0 .875rem;
+  background: var(--hundido); color: var(--tinta); border: 0; border-radius: 6px;
+  font: 600 var(--t-chico) var(--texto); cursor: pointer;
+}
+.vista {
+  display: grid; place-items: center; width: 12rem; max-width: 100%; aspect-ratio: 4 / 3; overflow: hidden;
+  background: var(--hundido); color: var(--tinta-2); border-radius: var(--radio); font-size: var(--t-chico);
+}
+.vista img { width: 100%; height: 100%; object-fit: cover; }
+.vista span { display: grid; justify-items: center; gap: .25rem; }
+.vista svg { width: 2rem; height: 2rem; }
+.dialogo-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.dialogo-acciones .btn { flex: 1 1 8rem; }
+#textoEliminar + .error { margin-top: .75rem; }
+#errorEliminar ~ .dialogo-acciones { margin-top: 1.25rem; }
+.btn-peligro { background: var(--error); color: var(--superficie); }
+.btn-peligro:hover { background: var(--error-fondo); color: var(--error); border-color: var(--error); }
+@media (min-width: 30rem) {
+  dialog { padding: 1.5rem; }
+  .dialogo-acciones .btn { flex: none; }
+}
+
+/* Pantallas chicas: la cabecera queda en iconos */
+@media (max-width: 34rem) {
+  .accion-cabecera { width: 2.75rem; padding: 0; }
+  .accion-cabecera span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .marca { gap: .5rem; }
+  .marca img { width: 2.75rem; height: 2.75rem; }
+  .titulo-fila .btn { width: 100%; }
+}
+@media (max-width: 22rem) {
+  .marca span { font-size: var(--t-medio); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .girando, .btn[aria-busy="true"]::before { animation: none; }
+}
+
+/* La tarjeta es clara en modo claro: ahí el foco vuelve a ser azul marino */
+:root:not([data-theme="dark"]) .acceso-panel { --foco: #102d43; }
