@@ -1,0 +1,66 @@
+# =========================================================
+# .gitignore — Proyecto Grau Bike
+# Archivos y carpetas que NO se suben a git
+# =========================================================
+
+# --- Sistema operativo ---
+Thumbs.db
+.DS_Store
+desktop.ini
+~$*
+
+# --- Editores / IDE ---
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.code-workspace
+
+# --- XAMPP / servidor local (configuración del servidor, no del proyecto) ---
+# Los archivos del proyecto (.php, .html, /fotos) sí se suben.
+# Esto excluye solo backups o dumps de base de datos locales.
+*.sql
+*.db
+*.sqlite
+backup-*.sql
+dump-*.sql
+
+# --- Variables de entorno y secretos (NUNCA subirlos) ---
+.env
+.env.local
+.env.*.local
+config.php
+*.config.php
+*.env
+
+# --- Logs ---
+*.log
+logs/
+debug.log
+
+# --- Node.js (si se agrega en el futuro) ---
+node_modules/
+package-lock.json
+npm-debug.log
+
+# --- Archivos temporales y copias de seguridad ---
+*.tmp
+*.bak
+*.orig
+*~
+*backup*
+*copia*
+*original*
+*.copy
+
+# --- macOS ---
+__MACOSX/
+
+# --- PHP ---
+*.php.bak
+
+# --- Datos generados en ejecución ---
+data/intentos.json
+data/*.lock
+data/*.tmp
+config/*.tmp
