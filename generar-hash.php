@@ -1,20 +1,75 @@
 <?php
-// =========================================================
-// Grau Bike - Generador de hash (EJECUTAR UNA SOLA VEZ)
-// =========================================================
-// 1. Subí este archivo a C:/xampp/htdocs/Grau/
-// 2. Abrí en el navegador: http://localhost/Grau/generar-hash.php
-// 3. Copiá el hash que aparece y pegalo en C:/xampp/config/config.php
-//    en la línea: define('GRAU_ADMIN_HASH', 'AQUI_EL_HASH');
-// 4. BORRA ESTE ARCHIVO inmediatamente después. No lo dejes en el servidor.
+// Grau Bike - crea o actualiza la clave de administrador (solo por consola)
+// Uso: C:\xampp\php\php.exe generar-hash.php
 
-require_once __DIR__ . '/config/config.php';
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 
-$clave = 'graubike2026'; // <-- CAMBIÁ ESTA CLAVE por la que quieras usar
-$hash = password_hash($clave, PASSWORD_DEFAULT);
+function fallar(string $mensaje): never
+{
+    fwrite(STDERR, "ERROR: $mensaje" . PHP_EOL);
+    exit(1);
+}
 
-echo "<h2>Hash generado</h2>";
-echo "<p>Copiá este valor y pegalo en <strong>C:/xampp/config/config.php</strong>:</p>";
-echo "<textarea style='width:100%;height:80px;font-family:monospace;'>" . $hash . "</textarea>";
-echo "<p><strong>IMPORTANTE:</strong> Borrá este archivo (generar-hash.php) después de copiar el hash.</p>";
-?>
+function pedir(string $texto): string
+{
+    echo $texto;
+    $linea = fgets(STDIN);
+    if ($linea === false) {
+        fallar('No se pudo leer la clave.');
+    }
+    // Quita el BOM (entrada por tubería) y el salto de línea \r\n
+    return rtrim(preg_replace('/^\xEF\xBB\xBF/', '', $linea), "\r\n");
+}
+
+if ($argc > 1) {
+    fallar('La clave no se pasa como argumento. Ejecutá el script sin parámetros.');
+}
+
+echo "Aviso: la clave se verá en pantalla mientras la escribís." . PHP_EOL;
+$clave = pedir('Nueva clave: ');
+
+// Solo ASCII: la consola de Windows usa otra codificación que el navegador
+if (!preg_match('/^[\x20-\x7E]*$/D', $clave)) {
+    fallar('Usá solo letras sin tilde ni ñ, números y símbolos comunes.');
+}
+if ($clave !== trim($clave)) {
+    fallar('La clave no puede empezar ni terminar con espacios.');
+}
+if (strlen($clave) < 10 || strlen($clave) > 72) {
+    fallar('La clave debe tener entre 10 y 72 caracteres.');
+}
+if ($clave !== pedir('Repetí la clave: ')) {
+    fallar('Las claves no coinciden.');
+}
+
+$destino = __DIR__ . '/config/config.php';
+$antes = get_defined_constants(true)['user'] ?? [];
+
+try {
+    if (is_file($destino)) {
+        require $destino;
+    }
+    // Completa lo que falte; las constantes ya definidas no se pisan
+    @require __DIR__ . '/config/config.example.php';
+} catch (Throwable $e) {
+    fallar('No se pudo leer la configuración: ' . $e->getMessage());
+}
+
+$constantes = array_diff_key(get_defined_constants(true)['user'], $antes);
+$constantes['GRAU_ADMIN_HASH'] = password_hash($clave, PASSWORD_DEFAULT);
+
+$php = "<?php\n// Grau Bike - configuración generada por generar-hash.php. No subir a git.\n\n";
+foreach ($constantes as $nombre => $valor) {
+    $php .= 'define(' . var_export($nombre, true) . ', ' . var_export($valor, true) . ");\n";
+}
+
+$temporal = $destino . '.tmp';
+if (file_put_contents($temporal, $php, LOCK_EX) !== strlen($php) || !rename($temporal, $destino)) {
+    @unlink($temporal);
+    fallar('No se pudo escribir config/config.php (revisá permisos).');
+}
+
+echo "Listo: clave guardada en config/config.php" . PHP_EOL;

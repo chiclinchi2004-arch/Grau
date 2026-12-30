@@ -1,558 +1,256 @@
+<?php
+try {
+    require_once __DIR__ . '/includes/almacen.php';
+    $productos = array_map('producto_publico', productos_listar());
+} catch (Throwable $e) {
+    $productos = [];
+}
+
+function enlace_whatsapp(string $mensaje): string
+{
+    return 'https://wa.me/5492615433545?text=' . rawurlencode($mensaje);
+}
+
+function esc($texto): string
+{
+    return htmlspecialchars((string) $texto, ENT_QUOTES, 'UTF-8');
+}
+
+/** Misma regla que el catálogo: los números se muestran como pesos y el texto queda tal cual. */
+function precio_visible($precio): string
+{
+    $precio = trim((string) $precio);
+    if ($precio === '') {
+        return 'Consultar precio';
+    }
+    if (preg_match('/^[\d.,\s]+$/', $precio)) {
+        $numero = (float) str_replace(',', '.', preg_replace('/[^0-9,]/', '', $precio));
+        return '$ ' . number_format($numero, 0, ',', '.');
+    }
+    return $precio;
+}
+
+$con_foto = array_slice(array_values(array_filter(
+    $productos,
+    fn($p) => !empty($p['imagen'])
+)), 0, 6);
+$total = count($productos);
+$enlace_resenas = 'https://share.google/9bjHQrbjFmxGYjIni';
+
+$servicios = [
+    ['Service general', 'Para dejar toda la bici a punto.', 'un service general'],
+    ['Ajuste de cambios', 'Cuando saltan, raspan o no entran.', 'un ajuste de cambios'],
+    ['Purga de frenos hidráulicos', 'Cuando la maneta se siente esponjosa.', 'una purga de frenos hidráulicos'],
+    ['Centrado de ruedas', 'Cuando la llanta se mueve o roza el freno.', 'un centrado de ruedas'],
+    ['Mantenimiento de transmisión', 'Cadena, piñones y platos.', 'un mantenimiento de transmisión'],
+    ['Revisión de suspensión', 'Cuando la horquilla pierde aire, aceite o recorrido.', 'una revisión de suspensión'],
+];
+
+$icono_whatsapp = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
+$trazo = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+$estrella = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg>';
+$estrellas = '<span class="estrellas" role="img" aria-label="5 de 5 estrellas">' . str_repeat($estrella, 5) . '</span>';
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#000000">
-  <meta name="description" content="Grau Bike: accesorios, repuestos y service de bicicletas.">
-  <title>Bike Grau | Bicicletería & Service</title>
-  <script>document.documentElement.classList.add("js");</script>
-  <style>
-    :root {
-      --navy: #102d43;
-      --blue: #7bc9e8;
-      --cream: #f7f3e8;
-      --ink: #15212b;
-      --muted: #64727d;
-      --line: #e5e9ec;
-      --white: #fff;
-      --shadow: 0 18px 50px rgba(12, 35, 52, .10);
-      color-scheme: dark;
-    }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body { margin: 0; font-family: Inter, system-ui, -apple-system, Segoe UI, sans-serif; color: #f2f4f5; background: #000; }
-    a { color: inherit; text-decoration: none; }
-    button { font: inherit; cursor: pointer; }
-
-    /* Barra superior con marquesina continua */
-    .topbar {
-      background: var(--navy);
-      color: #eaf6fb;
-      padding: 8px 0;
-      font-size: 12px;
-      letter-spacing: .4px;
-      overflow: hidden;
-      white-space: nowrap;
-    }
-    .topbar-track {
-      display: inline-flex;
-      width: max-content;
-      animation: marquesina-topbar 18s linear infinite;
-    }
-    .topbar:hover .topbar-track {
-      animation-play-state: paused;
-    }
-    .topbar-track span {
-      padding-right: 54px;
-    }
-    @keyframes marquesina-topbar {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-
-    header { position: sticky; top: 0; z-index: 20; background: rgba(0,0,0,.88); backdrop-filter: blur(12px); border-bottom: 1px solid #1d2225; }
-    .nav { max-width: 1160px; margin: auto; padding: 12px 22px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-    .brand { display: flex; align-items: center; gap: 11px; font-weight: 900; letter-spacing: .8px; color: #fff; }
-    .brand img { width: 54px; height: 54px; object-fit: cover; border-radius: 50%; animation: pulso-logo 2.2s ease-out infinite; }
-    .brand span { font-size: 21px; }
-    .brand small { display: block; font-size: 10px; letter-spacing: 2px; color: #8d989f; font-weight: 700; margin-top: 2px; }
-    nav { display: flex; gap: 27px; align-items: center; font-size: 14px; font-weight: 700; color: #c9d1d6; }
-    nav a:hover { color: #299bc5; }
-    .nav-cta, .btn { background: var(--navy); color: white; padding: 12px 18px; border-radius: 8px; font-weight: 800; border: 0; display: inline-flex; justify-content: center; align-items: center; gap: 8px; transition: .2s; position: relative; overflow: hidden; isolation: isolate; }
-    .nav-cta::after, .btn::after { content: ""; position: absolute; top: 0; left: -90%; width: 55%; height: 100%; z-index: -1; background: linear-gradient(100deg, transparent, rgba(255,255,255,.5), transparent); transform: skewX(-20deg); transition: left .65s ease; }
-    .nav-cta:hover::after, .btn:hover::after { left: 140%; }
-    .nav-cta:hover, .btn:hover { background: #1c4968; transform: translateY(-3px); box-shadow: 0 12px 26px rgba(16,45,67,.28); }
-    .btn:active, .nav-cta:active, .item-btn:active { transform: scale(.96); }
-    .menu-btn { display: none; border: 1px solid #2a3135; background: #111; border-radius: 8px; padding: 9px 12px; color: #fff; font-weight: 800; }
-    .hero { background: radial-gradient(circle at 78% 40%, rgba(123,201,232,.20), transparent 28%), linear-gradient(120deg, #0d2639, #173e58 65%, #102d43); color: white; overflow: hidden; }
-    .hero-inner { max-width: 1160px; min-height: 520px; margin: auto; padding: 76px 22px; display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 40px; }
-    .eyebrow { color: var(--blue); font-size: 12px; font-weight: 900; letter-spacing: 2.5px; text-transform: uppercase; }
-    h1 { font-size: clamp(42px, 6vw, 70px); line-height: .99; letter-spacing: -2.5px; margin: 17px 0 20px; max-width: 650px; }
-    .hero p { color: #d5e4ec; font-size: 17px; line-height: 1.7; max-width: 540px; }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
-    .btn-light { background: var(--blue); color: #102d43; }
-    .btn-light:hover { background: #a5e2f7; }
-    .hero .btn-light { animation: latido 2.6s ease-out 1.6s infinite; }
-    .hero .btn-light:hover { animation: none; }
-    .hero-mark { justify-self: center; width: min(100%, 360px); aspect-ratio: 1; border-radius: 50%; padding: 15px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.22); box-shadow: 0 25px 80px rgba(0,0,0,.22); animation: entrada-logo .9s cubic-bezier(.2,.7,.2,1) .2s both, pulso-hero 2.6s ease-out 1.2s infinite; }
-    .hero-mark img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-    section { padding: 76px 22px; }
-    .wrap { max-width: 1160px; margin: auto; }
-    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 30px; }
-    .section-head h2 { margin: 8px 0 0; font-size: clamp(29px, 4vw, 42px); letter-spacing: -1.2px; color: #fff; }
-    .section-head p { color: #9aa4aa; max-width: 450px; line-height: 1.6; margin: 0; }
-    .service { display: grid; grid-template-columns: .9fr 1.1fr; gap: 55px; align-items: center; }
-    .service-panel { background: var(--navy); color: white; border-radius: 18px; padding: 34px; }
-    .service-panel h2 { font-size: 34px; line-height: 1.1; margin: 10px 0 15px; }
-    .service-panel p { color: #d3e2e9; line-height: 1.7; }
-    .service-list { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 22px; margin: 25px 0; }
-    .service-list div { display: flex; gap: 10px; align-items: start; color: #d3dade; font-weight: 700; font-size: 14px; }
-    .check { color: #299bc5; font-weight: 1000; }
-    .text-link { color: var(--blue); font-size: 13px; font-weight: 900; display: inline-block; transition: transform .2s; }
-    .text-link:hover { transform: translateX(6px); }
-    .contact { background: #0b0d0e; }
-    .contact-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-    .contact-card { background: #121516; border: 1px solid #262b2e; border-radius: 14px; padding: 25px; display: flex; flex-direction: column; }
-    .contact-card h3 { color: #fff; margin: 0 0 14px; display: flex; align-items: center; gap: 12px; font-size: 20px; }
-    .contact-card p { color: #9aa4aa; line-height: 1.6; margin: 0; }
-    .contact-card .cta { margin-top: auto; padding-top: 18px; }
-    .contact-card .btn { border: 1.5px solid var(--blue); }
-    .ico-marca { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex: none; transition: transform .3s; }
-    .ico-marca svg { width: 26px; height: 26px; }
-    .ico-wa { background: #25d366; }
-    .ico-ig { background: linear-gradient(45deg, #f09433, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888); }
-    .ico-pin { background: var(--blue); }
-    .contact-card:hover .ico-marca { transform: scale(1.1) rotate(-6deg); }
-    footer { background: #0b1e2c; color: #d5e2e9; padding: 30px 22px; }
-    .footer-inner { max-width: 1160px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; font-size: 13px; }
-    .footer-brand { color: white; font-weight: 900; letter-spacing: 1px; }
-    .wa-float { position: fixed; right: 20px; bottom: 20px; z-index: 30; background: #20b96b; color: white; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-size: 27px; box-shadow: 0 10px 30px rgba(0,0,0,.22); animation: pulso-wa 2s ease-out infinite; }
-
-    @keyframes pulso-logo {
-      0% { box-shadow: 0 0 0 0 rgba(123,201,232,.85); }
-      70% { box-shadow: 0 0 0 16px rgba(123,201,232,0); }
-      100% { box-shadow: 0 0 0 0 rgba(123,201,232,0); }
-    }
-    @keyframes pulso-hero {
-      0% { box-shadow: 0 25px 80px rgba(0,0,0,.22), 0 0 0 0 rgba(123,201,232,.75); }
-      70% { box-shadow: 0 25px 80px rgba(0,0,0,.22), 0 0 0 34px rgba(123,201,232,0); }
-      100% { box-shadow: 0 25px 80px rgba(0,0,0,.22), 0 0 0 0 rgba(123,201,232,0); }
-    }
-    @keyframes pulso-wa {
-      0% { box-shadow: 0 10px 30px rgba(0,0,0,.22), 0 0 0 0 rgba(123,201,232,.9); }
-      70% { box-shadow: 0 10px 30px rgba(0,0,0,.22), 0 0 0 22px rgba(123,201,232,0); }
-      100% { box-shadow: 0 10px 30px rgba(0,0,0,.22), 0 0 0 0 rgba(123,201,232,0); }
-    }
-    @keyframes latido {
-      0% { box-shadow: 0 0 0 0 rgba(123,201,232,.65); }
-      70% { box-shadow: 0 0 0 14px rgba(123,201,232,0); }
-      100% { box-shadow: 0 0 0 0 rgba(123,201,232,0); }
-    }
-    @keyframes subir { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
-    @keyframes entrada-logo { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: scale(1); } }
-    .hero-inner > div:first-child > * { animation: subir .8s cubic-bezier(.2,.7,.2,1) both; }
-    .hero-inner > div:first-child > :nth-child(1) { animation-delay: .1s; }
-    .hero-inner > div:first-child > :nth-child(2) { animation-delay: .25s; }
-    .hero-inner > div:first-child > :nth-child(3) { animation-delay: .4s; }
-    .hero-inner > div:first-child > :nth-child(4) { animation-delay: .55s; }
-
-    .js .reveal { opacity: 0; translate: 0 34px; }
-    .js .reveal.visible { opacity: 1; translate: 0 0; }
-    .js .reveal:not(.visible) { transition: opacity .3s ease, translate .3s ease; }
-    .js .reveal.visible:not(.done) { transition: opacity .7s cubic-bezier(.2,.7,.2,1) var(--d,0ms), translate .7s cubic-bezier(.2,.7,.2,1) var(--d,0ms); }
-
-    /* Catálogo en carrusel horizontal */
-    .catalogo {
-      border-top: 4px solid var(--blue);
-      background: radial-gradient(circle at 12% 0%, rgba(123,201,232,.14), transparent 36%),
-                  radial-gradient(circle at 92% 100%, rgba(123,201,232,.10), transparent 34%),
-                  linear-gradient(160deg, #050607, #0d1114 60%, #050607);
-      border-bottom: 1px solid #1d2225;
-      color: white;
-    }
-    .catalogo .section-head h2 { color: white; font-size: clamp(32px, 5vw, 52px); }
-    .catalogo .section-head p { color: #c9dbe5; }
-    .cat-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 4px; }
-    .cat-count { color: #b9d0dc; font-size: 13px; margin: 0; }
-    .cat-arrows { display: flex; gap: 10px; }
-    .arrow { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--blue); background: transparent; color: var(--blue); font-size: 28px; line-height: 1; padding: 0 0 3px; transition: .2s; }
-    .arrow:hover:not(:disabled) { background: var(--blue); color: var(--navy); transform: scale(1.1); }
-    .arrow:disabled { opacity: .3; cursor: default; }
-    .catalogo .catalog-grid {
-      display: flex;
-      gap: 12px;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      scroll-behavior: smooth;
-      scrollbar-width: none;
-      padding: 14px 12px 28px;
-      margin: 0 -12px;
-      scroll-padding-left: 12px;
-      cursor: grab;
-    }
-    .catalogo .catalog-grid::-webkit-scrollbar { display: none; }
-    .catalogo .catalog-grid.arrastrando { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; user-select: none; }
-    .catalogo .item {
-      flex: 0 0 245px;
-      scroll-snap-align: start;
-      background: #121516;
-      border: 1px solid #262d31;
-      border-radius: 14px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      transition: .2s;
-    }
-    .catalogo .item:hover { border-color: var(--blue); transform: translateY(-4px); }
-    .catalogo .item-art {
-      aspect-ratio: 4 / 3;
-      position: relative;
-      overflow: hidden;
-      display: grid;
-      place-items: center;
-      background: linear-gradient(135deg, #1d2428, #0f1213);
-      font-size: 40px;
-    }
-    .catalogo .item-art img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      pointer-events: none;
-      transition: transform .4s ease;
-    }
-    .catalogo .item:hover .item-art img { transform: scale(1.06); }
-    .catalogo .item-info { padding: 12px; display: flex; flex-direction: column; flex: 1; }
-    .catalogo .item-info h3 { margin: 0 0 4px; font-size: 15px; color: #fff; }
-    .catalogo .item-info p { margin: 0 0 10px; color: #9aa4aa; font-size: 12px; line-height: 1.4; flex: 1; }
-    .catalogo .item-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .catalogo .item-price { font-weight: 800; font-size: 13px; color: var(--blue); }
-    .catalogo .item-btn { border: 0; background: var(--blue); color: #06141c; font-size: 12px; font-weight: 800; padding: 7px 11px; border-radius: 7px; transition: .2s; }
-    .catalogo .item-btn:hover { background: #fff; color: #000; }
-    .catalogo .item.item-mas {
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      gap: 8px;
-      padding: 20px 14px;
-      background: linear-gradient(160deg, #9ddcf3, #5bb7dc);
-      border: 0;
-      color: #06141c;
-    }
-    .item-mas .mas-ico { font-size: 42px; }
-    .item-mas h3 { margin: 0; font-size: 18px; color: #06141c; }
-    .item-mas p { margin: 0; font-weight: 700; color: #06141c; font-size: 12px; }
-    .item-mas .mas-btn { background: #000; color: #fff; padding: 8px 16px; border-radius: 7px; font-weight: 800; font-size: 12px; margin-top: 4px; }
-    .cat-cta { text-align: center; margin-top: 24px; }
-
-    @media (max-width: 900px) { .contact-grid { grid-template-columns: 1fr; } }
-    @media (max-width: 800px) {
-      nav { display: none; position: absolute; top: 78px; left: 0; right: 0; background: #0b0d0e; padding: 20px 24px; border-bottom: 1px solid #1d2225; flex-direction: column; align-items: stretch; gap: 18px; }
-      nav.open { display: flex; }
-      .menu-btn { display: block; }
-      .nav-cta { display: none; }
-      .hero-inner { grid-template-columns: 1fr; text-align: center; padding: 52px 20px; min-height: auto; }
-      .hero p { margin-inline: auto; }
-      .hero-actions { justify-content: center; }
-      .hero-mark { width: 200px; grid-row: 1; }
-      .service { grid-template-columns: 1fr; gap: 25px; }
-    }
-    @media (max-width: 520px) {
-      section { padding: 48px 14px; }
-      .brand img { width: 44px; height: 44px; }
-      .brand span { font-size: 18px; }
-      .section-head { display: block; }
-      .section-head p { margin-top: 10px; }
-      .service-list { grid-template-columns: 1fr; }
-      .catalogo .item { flex: 0 0 46%; }
-      .catalogo .item-art { font-size: 32px; }
-      .catalogo .item-info { padding: 10px; }
-      .catalogo .item-info h3 { font-size: 13px; }
-      .catalogo .item-info p { font-size: 11px; }
-      .arrow { width: 36px; height: 36px; font-size: 24px; }
-    }
-  </style>
+  <meta name="description" content="Grau Bike: accesorios, repuestos y service de bicicletas en San José, Mendoza.">
+  <meta name="theme-color" content="#f6f7f7">
+  <title>Grau Bike | Bicicletería y service en San José, Mendoza</title>
+  <link rel="icon" href="assets/img/favicon.png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/index.css">
+  <script src="assets/js/tema.js"></script>
+  <script src="assets/js/index.js" defer></script>
 </head>
 <body>
-  <div class="topbar" aria-label="Taller Bike Grau">
-    <div class="topbar-track">
-      <span>TALLER BIKE GRAU · ACCESORIOS · REPUESTOS · SERVICE</span>
-      <span>TALLER BIKE GRAU · ACCESORIOS · REPUESTOS · SERVICE</span>
-      <span>TALLER BIKE GRAU · ACCESORIOS · REPUESTOS · SERVICE</span>
-      <span>TALLER BIKE GRAU · ACCESORIOS · REPUESTOS · SERVICE</span>
-    </div>
-  </div>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
 
-  <header>
-    <div class="nav">
-      <a class="brand" href="#inicio">
-        <img src="GRAU.jpg" alt="GRAU.jpg">
-        <span>GRAU BIKE<small>BICICLETERÍA & SERVICE</small></span>
+  <header class="cabecera">
+    <div class="contenido">
+      <a class="marca" href="#inicio">
+        <img class="logo-claro" src="assets/img/logo-claro.webp" alt="" width="56" height="56">
+        <img class="logo-oscuro" src="assets/img/logo-oscuro.webp" alt="" width="56" height="56">
+        <span>Grau Bike</span>
       </a>
-      <nav id="menu">
-        <a href="#inicio">Inicio</a>
+      <nav class="menu" id="menu" aria-label="Principal">
         <a href="#catalogo">Catálogo</a>
-        <a href="#service">Service</a>
-        <a href="#contacto">Contacto</a>
+        <a href="#service">Taller</a>
+        <a href="#opiniones">Opiniones</a>
+        <a href="#contacto">Cómo llegar</a>
       </nav>
-      <a class="nav-cta" href="catalogo.php" target="_blank" rel="noopener">Ver catálogo ↗</a>
-      <button class="menu-btn" id="menuBtn" aria-label="Abrir menú">☰</button>
+      <button class="btn-icono" type="button" data-tema-btn aria-label="Cambiar tema">
+        <svg class="ico-sol" <?= $trazo ?>><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="ico-luna" <?= $trazo ?>><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+      </button>
+      <button class="btn-icono menu-btn" id="menuBtn" type="button" aria-label="Menú" aria-expanded="false" aria-controls="menu">
+        <svg <?= $trazo ?>><path class="barras" d="M4 7h16M4 12h16M4 17h16"/><path class="cruz" d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
   </header>
 
-  <main>
-    <section class="hero" id="inicio">
-      <div class="hero-inner">
-        <div>
-          <div class="eyebrow">Todo para salir a rodar</div>
-          <h1>Tu próxima aventura empieza acá.</h1>
-          <p>Equipamiento, repuestos y atención especializada para que tu bicicleta esté siempre lista. Encontrá lo que necesitás y consultanos por tu próximo service.</p>
-          <div class="hero-actions">
-            <a class="btn btn-light" href="#catalogo">Ver catálogo</a>
-            <a class="btn" href="#service" style="border:1px solid rgba(255,255,255,.35)">Conocer el taller</a>
-          </div>
+  <main id="contenido" tabindex="-1">
+    <section class="portada" id="inicio">
+      <div class="portada-foto">
+        <img src="assets/img/portada-masas.webp" srcset="assets/img/portada-masas-800.webp 800w, assets/img/portada-masas.webp 1440w" sizes="(min-width: 56rem) 64vw, 100vw" alt="Masas anodizadas en verde, violeta y dorado" width="1440" height="1440" fetchpriority="high">
+      </div>
+      <div class="contenido portada-texto">
+        <h1>Todo lo que le falta a tu bici.</h1>
+        <p>Repuestos, accesorios y bicicletas en San José, Mendoza. Y un taller que te la deja andando.</p>
+        <div class="acciones">
+          <a class="btn btn-principal" href="catalogo.php">Ver catálogo</a>
+          <a class="btn btn-linea" href="<?= esc(enlace_whatsapp('Hola Grau Bike, quiero hacer una consulta.')) ?>" target="_blank" rel="noopener"><?= $icono_whatsapp ?> Consultar por WhatsApp</a>
         </div>
-        <div class="hero-mark"><img src="GRAU.jpg" alt="Grau Bike"></div>
+        <ul class="respaldo">
+          <li><a href="#opiniones"><strong>5,0 en Google</strong> 80 opiniones</a></li>
+          <li><a href="#service"><strong>Shimano</strong> Service Center</a></li>
+          <li><a href="#service"><strong>Specialized</strong> Taller certificado</a></li>
+          <li><a href="#service"><strong>SRAM</strong> Más de 4 cursos</a></li>
+        </ul>
       </div>
     </section>
 
-    <section class="catalogo" id="catalogo">
-      <div class="wrap">
-        <div class="section-head">
-          <div><div class="eyebrow">Todo lo que vendemos</div><h2>Nuestro catálogo</h2></div>
-          <p>Deslizá para ver nuestros productos o abrí el catálogo completo con buscador.</p>
+    <section class="vidriera contenido" id="catalogo">
+      <div class="vidriera-titulo">
+        <h2>Lo que hay en el local</h2>
+        <p>Tocá un producto y preguntanos por precio, color o medida.</p>
+      </div>
+<?php if ($con_foto): ?>
+      <ul class="mosaico" data-cantidad="<?= count($con_foto) ?>">
+<?php foreach ($con_foto as $p): ?>
+        <li>
+          <a class="pieza" href="<?= esc(enlace_whatsapp('Hola Grau Bike, quiero consultar por: ' . $p['nombre'] . '.')) ?>" target="_blank" rel="noopener">
+            <img src="<?= esc($p['imagen']) ?>" alt="" loading="lazy">
+<?php $oferta = !empty($p['oferta_activa']) && !empty($p['precio_oferta']); ?>
+<?php if (!empty($p['oferta_activa']) || !empty($p['promo_activa']) || !empty($p['ultimas']) || !empty($p['sin_stock'])): ?>
+            <span class="carteles">
+<?php if (!empty($p['oferta_activa'])): ?>
+              <span class="cartel"><?= ($p['descuento'] ?? 0) > 0 ? (int) $p['descuento'] . '% OFF' : 'Oferta' ?></span>
+<?php endif; ?>
+<?php if (!empty($p['promo_activa']) && !empty($p['promo'])): ?>
+              <span class="cartel"><?= esc($p['promo']) ?></span>
+<?php endif; ?>
+<?php if (!empty($p['sin_stock'])): ?>
+              <span class="sin-stock">Sin stock</span>
+<?php elseif (!empty($p['ultimas'])): ?>
+              <span class="ultimas"><?= $p['cantidad'] === 1 ? '¡Última unidad!' : '¡Últimas ' . (int) $p['cantidad'] . ' unidades!' ?></span>
+<?php endif; ?>
+            </span>
+<?php endif; ?>
+            <span class="pieza-texto">
+              <strong><?= esc($p['nombre']) ?></strong>
+<?php if ($oferta): ?>
+              <span class="pieza-oferta">
+                <span class="solo-lectores">Precio de oferta: </span><b><?= esc(precio_visible($p['precio_oferta'])) ?></b>
+<?php if (!empty($p['precio'])): ?>
+                <span class="solo-lectores">Precio anterior: </span><s><?= esc(precio_visible($p['precio'])) ?></s>
+<?php endif; ?>
+              </span>
+<?php else: ?>
+              <span><?= esc(precio_visible($p['precio'] ?? '')) ?></span>
+<?php endif; ?>
+              <span class="solo-lectores">, consultar por WhatsApp</span>
+            </span>
+          </a>
+        </li>
+<?php endforeach; ?>
+        <li class="todos">
+          <a href="catalogo.php">
+            <strong><?= $total === 1 ? 'Ver el catálogo' : 'Ver los ' . $total . ' productos' ?></strong>
+            <span>También bicicletas rodado 26, 27.5 y 29.</span>
+          </a>
+        </li>
+      </ul>
+<?php else: ?>
+      <div class="sin-productos">
+        <p>Estamos cargando el catálogo. Mientras tanto, contanos qué necesitás y te decimos si lo tenemos.</p>
+        <a class="btn btn-whatsapp" href="<?= esc(enlace_whatsapp('Hola Grau Bike, busco un producto.')) ?>" target="_blank" rel="noopener"><?= $icono_whatsapp ?> Preguntar por WhatsApp</a>
+      </div>
+<?php endif; ?>
+    </section>
+
+    <section class="taller" id="service">
+      <div class="contenido taller-fila">
+        <div class="taller-intro">
+          <h2>Un taller certificado, a la vista</h2>
+          <p>Gustavo lleva más de 30 años arreglando bicicletas. Trabaja delante tuyo: ves qué se le hace a la bici y por qué.</p>
+          <ul class="chapas">
+            <li><strong>Shimano</strong><span>Service Center</span></li>
+            <li><strong>Specialized</strong><span>Taller certificado</span></li>
+            <li><strong>SRAM</strong><span>Más de 4 cursos</span></li>
+          </ul>
         </div>
-        <div class="cat-bar">
-          <div class="cat-count" id="contador"></div>
-          <div class="cat-arrows">
-            <button class="arrow" id="prev" aria-label="Productos anteriores">&#8249;</button>
-            <button class="arrow" id="next" aria-label="Productos siguientes">&#8250;</button>
-          </div>
-        </div>
-        <div class="catalog-grid" id="carrusel" tabindex="0" aria-label="Productos, desplazable"></div>
-        <div class="cat-cta"><a class="btn btn-light" href="catalogo.php" target="_blank" rel="noopener">Ver todo el catálogo ↗</a></div>
+        <ul class="servicios">
+<?php foreach ($servicios as [$nombre, $detalle, $pedido]): ?>
+          <li>
+            <a href="<?= esc(enlace_whatsapp('Hola Grau Bike, quiero consultar por ' . $pedido . '.')) ?>" target="_blank" rel="noopener">
+              <span><strong><?= esc($nombre) ?></strong> <span class="servicio-detalle"><?= esc($detalle) ?></span></span>
+              <span class="servicio-accion"><?= $icono_whatsapp ?> Consultar</span>
+            </a>
+          </li>
+<?php endforeach; ?>
+        </ul>
       </div>
     </section>
 
-    <section id="service">
-      <div class="wrap service">
-        <div class="service-panel">
-          <div class="eyebrow">Taller especializado</div>
-          <h2>Tu bicicleta, en buenas manos.</h2>
-          <p>Un buen mantenimiento hace la diferencia. Consultá por el trabajo que necesita tu bici y coordiná una revisión.</p>
-          <a class="btn btn-light" href="#" onclick="consultar('Quiero consultar por un service');return false;">Pedir presupuesto</a>
-        </div>
-        <div>
-          <div class="eyebrow">Mantenimiento y reparación</div>
-          <h2 style="font-size:34px;color:#fff;margin:9px 0 12px">Servicios de taller</h2>
-          <p style="color:#9aa4aa;line-height:1.7">Desde una puesta a punto hasta trabajos específicos. Escribinos para consultar disponibilidad y precios.</p>
-          <div class="service-list">
-            <div><span class="check">✓</span> Service general</div>
-            <div><span class="check">✓</span> Ajuste de cambios</div>
-            <div><span class="check">✓</span> Purga de frenos hidráulicos</div>
-            <div><span class="check">✓</span> Centrado de ruedas</div>
-            <div><span class="check">✓</span> Mantenimiento de transmisión</div>
-            <div><span class="check">✓</span> Revisión de suspensión</div>
-          </div>
-          <a class="text-link" href="#contacto">Consultar todos los servicios →</a>
-        </div>
+    <section class="opiniones contenido" id="opiniones">
+      <div class="opiniones-titulo">
+        <h2>Cinco estrellas en 80 opiniones</h2>
+        <a href="<?= esc($enlace_resenas) ?>" target="_blank" rel="noopener">Leer todas en Google</a>
+      </div>
+      <div class="citas">
+        <figure class="cita-grande">
+          <?= $estrellas ?>
+          <blockquote><p>Genio Gustavo, me atendió fuera de horas solucionando mi problema en el acto. Recomiendo el taller para urgencias y el taller a la vista da mucha seguridad.</p></blockquote>
+          <figcaption>Luciano Ismael Martínez</figcaption>
+        </figure>
+        <figure>
+          <?= $estrellas ?>
+          <blockquote><p>Gustavo un especialista, muy buena atención y muy buen profesional, precios accesibles.</p></blockquote>
+          <figcaption>Miguel Alfredo Airoldi</figcaption>
+        </figure>
+        <figure>
+          <?= $estrellas ?>
+          <blockquote><p>Increíble la atención y lo profesional de Gustavo! Además de buena ubicación y estacionamiento en la puerta</p></blockquote>
+          <figcaption>Gastón De Los Ríos</figcaption>
+        </figure>
+        <figure>
+          <?= $estrellas ?>
+          <blockquote><p>Excelente servicio y muy honestos reparando!!!! Un grande el gusti!!!!</p></blockquote>
+          <figcaption>Cristian Micieli</figcaption>
+        </figure>
       </div>
     </section>
 
-    <section class="contact" id="contacto">
-      <div class="wrap">
-        <div class="section-head">
-          <div><div class="eyebrow">Estamos para ayudarte</div><h2>Contactá a Grau Bike</h2></div>
-          <p>Consultá por disponibilidad de productos, precios o turnos para el taller.</p>
-        </div>
-        <div class="contact-grid">
-          <div class="contact-card">
-            <h3><span class="ico-marca ico-wa" aria-hidden="true"><svg viewBox="0 0 32 32"><path fill="#fff" d="M16.04 3C9.4 3 4.02 8.37 4.02 15c0 2.12.55 4.18 1.6 6L4 29l8.2-1.58A12 12 0 0 0 16.04 27C22.67 27 28.05 21.63 28.05 15S22.67 3 16.04 3zm0 21.9c-1.8 0-3.56-.48-5.1-1.4l-.37-.22-4.87.94.98-4.74-.24-.39A9.84 9.84 0 0 1 6.2 15c0-5.42 4.42-9.84 9.84-9.84S25.88 9.58 25.88 15s-4.42 9.9-9.84 9.9zm5.4-7.37c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.7.63.71.23 1.36.2 1.88.12.57-.09 1.75-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z"/></svg></span>WhatsApp</h3>
-            <p>Hacé tu consulta o pedí un presupuesto directamente.</p>
-            <p class="cta"><a class="btn" href="#" onclick="consultar('Hola, quiero hacer una consulta');return false;">Enviar mensaje</a></p>
+    <section class="llegar" id="contacto">
+      <iframe class="mapa" src="https://www.google.com/maps?q=O%27Brien+1258,+San+Jos%C3%A9,+M5519+Mendoza&amp;output=embed" title="Mapa: Grau Bike, O'Brien 1258, San José, Mendoza" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      <div class="contenido llegar-fila">
+        <div class="llegar-panel">
+          <h2>Estamos en San José</h2>
+          <address>O'Brien 1258, San José, Mendoza<br>Al lado del Espacio Cultural Julio Le Parc</address>
+          <dl class="horarios">
+            <div><dt>Lunes a viernes</dt><dd>9 a 19:30</dd></div>
+            <div><dt>Sábados</dt><dd>9 a 12:30</dd></div>
+          </dl>
+          <div class="acciones">
+            <a class="btn btn-principal" href="https://www.google.com/maps/dir/?api=1&amp;destination=O%27Brien+1258,+San+Jos%C3%A9,+M5519+Mendoza" target="_blank" rel="noopener"><svg <?= $trazo ?>><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> Cómo llegar</a>
+            <a class="btn btn-whatsapp" href="<?= esc(enlace_whatsapp('Hola Grau Bike, quiero hacer una consulta.')) ?>" target="_blank" rel="noopener"><?= $icono_whatsapp ?> 261 543 3545</a>
           </div>
-          <div class="contact-card">
-            <h3><span class="ico-marca ico-ig" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="#fff" stroke="none"/></svg></span>Instagram</h3>
-            <p>Mirá nuestros trabajos, novedades y productos nuevos.</p>
-            <p class="cta"><a class="btn" href="#" onclick="abrirInstagram();return false;">Seguinos</a></p>
-          </div>
-          <div class="contact-card">
-            <h3><span class="ico-marca ico-pin" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#06141c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>Ubicación y horarios</h3>
-            <p><strong>O'Brien 1258, San José, Mendoza</strong></p>
-            <p>Lunes a Viernes de 9 am a 19:30 pm, Sabados de 9 am a 12:30 pm .</p>
-            <p class="cta"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=O%27Brien+1258,+San+Jos%C3%A9,+M5519+Mendoza" target="_blank" rel="noopener">Cómo llegar</a></p>
-          </div>
+          <a class="instagram" href="https://www.instagram.com/tallerbikegrau/" target="_blank" rel="noopener"><svg <?= $trazo ?>><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg> @tallerbikegrau</a>
         </div>
       </div>
     </section>
   </main>
 
-  <footer>
-    <div class="footer-inner">
-      <div><div class="footer-brand">GRAU BIKE</div><div>Accesorios · Repuestos · Service</div></div>
-      <div>© <span id="year"></span> Grau Bike. Todos los derechos reservados.</div>
+  <footer class="pie">
+    <div class="contenido pie-fila">
+      <p><a class="footer-copy" href="admin.php" aria-label="Administración" rel="nofollow">©</a> <?= date('Y') ?> Grau Bike. Todos los derechos reservados.</p>
     </div>
   </footer>
-  <a class="wa-float" href="#" onclick="consultar('Hola, quiero consultar por sus productos y servicios');return false;" aria-label="WhatsApp">✆</a>
 
-  <script>
-    // =========================================================
-    // CONFIGURÁ TU WHATSAPP (ej: "5492611234567")
-    // =========================================================
-    const WHATSAPP_NUMERO = "+54 9 261 543-3545";
-    const INSTAGRAM_URL = "https://www.instagram.com/tallerbikegrau/";
-
-    // =========================================================
-    // PRODUCTOS (sin depender de productos.js)
-    // =========================================================
-    const PRODUCTOS = [
-      {
-        nombre: "Pedales",
-        descripcion: "Pedales de plataforma Ximeng. Consultá colores y disponibilidad.",
-        precio: "$ 38.000",
-        imagen: "fotos/pedales.jpg",
-        emoji: "⚙️"
-      },
-      {
-        nombre: "Stem",
-        descripcion: "Stem violeta. Consultá medidas y disponibilidad.",
-        precio: "",
-        imagen: "fotos/stem.png",
-        emoji: "🔩"
-      },
-      {
-        nombre: "Stems",
-        descripcion: "Variedad en colores y medidas.",
-        precio: "",
-        imagen: "fotos/stems.jpg",
-        emoji: "🔩"
-      },
-      {
-        nombre: "T-Elite líquido antipinchaduras",
-        descripcion: "Sellador antipinchaduras de 500 ml. Industria Argentina.",
-        precio: "",
-        imagen: "fotos/elite.jpg",
-        emoji: "🧴"
-      },
-      {
-        nombre: "Masas",
-        descripcion: "Consultá medidas, cantidad de agujeros y disponibilidad.",
-        precio: "",
-        imagen: "fotos/masas.jpg",
-        emoji: "🛞"
-      },
-      {
-        nombre: "Bicicleta mountain bike",
-        descripcion: "Rodados 26, 27.5 y 29.",
-        precio: "",
-        imagen: "",
-        emoji: "🚵"
-      },
-      {
-        nombre: "Manubrios",
-        descripcion: "Distintos modelos y medidas. Consultá disponibilidad.",
-        precio: "",
-        imagen: "fotos/Manubrios.jpg",
-        emoji: "🛠️"
-      }
-    ];
-
-    function consultar(mensaje) {
-      if (!WHATSAPP_NUMERO) {
-        alert(mensaje + "\n\n(Completá WHATSAPP_NUMERO en el código para abrir WhatsApp directo).");
-        return;
-      }
-      window.open("https://wa.me/" + WHATSAPP_NUMERO + "?text=" + encodeURIComponent(mensaje), "_blank", "noopener");
-    }
-
-    function abrirInstagram() {
-      if (!INSTAGRAM_URL) {
-        alert("Completá INSTAGRAM_URL en el código para abrir Instagram.");
-        return;
-      }
-      window.open(INSTAGRAM_URL, "_blank", "noopener");
-    }
-
-    function tarjetaCarrusel(p) {
-      const imgHtml = p.imagen
-        ? `<img src="${p.imagen}" alt="${p.nombre}" loading="lazy" onerror="this.remove()">`
-        : "";
-      return `
-        <article class="item">
-          <div class="item-art">
-            <span>${p.emoji || "🚲"}</span>
-            ${imgHtml}
-          </div>
-          <div class="item-info">
-            <h3>${p.nombre}</h3>
-            <p>${p.descripcion}</p>
-            <div class="item-foot">
-              <span class="item-price">${p.precio || "Consultar"}</span>
-              <button class="item-btn" data-nombre="${p.nombre}">Consultar →</button>
-            </div>
-          </div>
-        </article>
-      `;
-    }
-
-    const io = ("IntersectionObserver" in window) ? new IntersectionObserver(entries => {
-      entries.forEach(e => {
-        const el = e.target;
-        clearTimeout(el._t);
-        if (e.isIntersecting) {
-          el.classList.add("visible");
-          el._t = setTimeout(() => el.classList.add("done"), 1000 + (parseInt(el.style.getPropertyValue("--d")) || 0));
-        } else {
-          el.classList.remove("visible", "done");
-        }
-      });
-    }, { threshold: 0.1, rootMargin: "0px 0px -40px 0px" }) : null;
-
-    function revelar(el, delay) {
-      el.classList.remove("visible", "done");
-      el.classList.add("reveal");
-      el.style.setProperty("--d", delay + "ms");
-      if (io) io.observe(el); else el.classList.add("visible", "done");
-    }
-
-    const pista = document.getElementById("carrusel");
-
-    function renderCarrusel() {
-      const total = PRODUCTOS.length;
-      let html = PRODUCTOS.map(tarjetaCarrusel).join("");
-      html += `<a class="item item-mas" href="catalogo.php" target="_blank" rel="noopener"><div class="mas-ico">🛒</div><h3>Ver todo</h3><p>${total} productos</p><span class="mas-btn">Abrir</span></a>`;
-      pista.innerHTML = html;
-      pista.querySelectorAll(".item").forEach((el, i) => revelar(el, Math.min(i, 8) * 70));
-      pista.scrollTo({ left: 0, behavior: "instant" });
-      actualizarFlechas();
-      document.getElementById("contador").textContent = total + (total === 1 ? " producto en total" : " productos en total");
-    }
-
-    function actualizarFlechas() {
-      document.getElementById("prev").disabled = pista.scrollLeft <= 4;
-      document.getElementById("next").disabled = pista.scrollLeft >= pista.scrollWidth - pista.clientWidth - 4;
-    }
-
-    document.getElementById("prev").addEventListener("click", () => pista.scrollBy({ left: -pista.clientWidth * 0.85, behavior: "smooth" }));
-    document.getElementById("next").addEventListener("click", () => pista.scrollBy({ left: pista.clientWidth * 0.85, behavior: "smooth" }));
-    pista.addEventListener("scroll", actualizarFlechas, { passive: true });
-    window.addEventListener("resize", actualizarFlechas);
-
-    let arrastre = null, movio = false;
-    pista.addEventListener("pointerdown", e => {
-      if (e.pointerType !== "mouse") return;
-      arrastre = { x: e.clientX, left: pista.scrollLeft };
-      movio = false;
-    });
-    window.addEventListener("pointermove", e => {
-      if (!arrastre) return;
-      const dx = e.clientX - arrastre.x;
-      if (Math.abs(dx) > 5) { movio = true; pista.classList.add("arrastrando"); }
-      if (movio) pista.scrollLeft = arrastre.left - dx;
-    });
-    window.addEventListener("pointerup", () => { arrastre = null; pista.classList.remove("arrastrando"); });
-    pista.addEventListener("click", e => { if (movio) { e.stopPropagation(); e.preventDefault(); movio = false; } }, true);
-    pista.addEventListener("click", e => {
-      const b = e.target.closest(".item-btn");
-      if (b) consultar("Hola, quiero consultar por: " + b.dataset.nombre);
-    });
-
-    renderCarrusel();
-
-    document.querySelectorAll(".section-head, .service > div, .service-list div, .contact-card, .cat-cta").forEach(el => {
-      const i = Array.from(el.parentElement.children).indexOf(el);
-      revelar(el, Math.min(i, 5) * 90);
-    });
-
-    document.getElementById("year").textContent = new Date().getFullYear();
-    document.getElementById("menuBtn").addEventListener("click", () => {
-      document.getElementById("menu").classList.toggle("open");
-    });
-    document.querySelectorAll("#menu a").forEach(link => link.addEventListener("click", () => {
-      document.getElementById("menu").classList.remove("open");
-    }));
-  </script>
+  <a class="wa-float" href="<?= esc(enlace_whatsapp('Hola Grau Bike, quiero hacer una consulta.')) ?>" target="_blank" rel="noopener" aria-label="Escribinos por WhatsApp"><?= $icono_whatsapp ?></a>
 </body>
 </html>
